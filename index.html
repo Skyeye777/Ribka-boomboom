@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Бум! Рыбка!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- ============ CSS (СТИЛИ) ============ -->
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(#d8f3dc, #b7e4c7, #95d5b2);
+      color: #2d4739;
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 10px;
+      font-size: 32px;
+      color: #1b4332;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    }
+
+    #top-panel {
+      background: rgba(255,255,255,0.6);
+      padding: 10px;
+      margin: 10px auto;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 700px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    input, button {
+      padding: 8px 12px;
+      margin: 4px;
+      border-radius: 8px;
+      border: 1px solid #74c69d;
+      font-size: 14px;
+    }
+
+    input {
+      background: #ffffff;
+      outline: none;
+    }
+
+    button {
+      background: #74c69d;
+      color: #fff;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #52b788;
+    }
+
+    #status {
+      margin-top: 6px;
+      min-height: 30px;
+      font-weight: bold;
+      color: #1b4332;
+    }
+
+    #game {
+      margin-top: 10px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .boards {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .board-wrapper {
+      background: rgba(255,255,255,0.7);
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .board-title {
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: #1b4332;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, 45px);
+      gap: 5px;
+    }
+
+    .cell {
+      width: 45px;
+      height: 45px;
+      background: #ffffff;
+      border: 2px solid #74c69d;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.15s;
+    }
+
+    .cell:hover {
+      background: #d8f3dc;
+    }
+
+    .cell.disabled {
+      cursor: default;
+      opacity: 0.6;
+      background: #e9ecef;
+    }
+
+    .cell img {
+      width: 38px;
+      height: 38px;
+      pointer-events: none;
+    }
+
+    .boom {
+      animation: boomAnim 0.3s ease-out;
+    }
+
+    @keyframes boomAnim {
+      from { transform: scale(0.3); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    #chat {
+      width: 95%;
+      max-width: 700px;
+      background: rgba(255,255,255,0.7);
+      padding: 10px;
+      border-radius: 12px;
+      margin: 20px auto;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    #chat-log {
+      height: 200px;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: left;
+      border: 1px solid #74c69d;
+    }
+
+    .msg-me { color: #1b4332; font-weight: bold; }
+    .msg-enemy { color: #d00000; font-weight: bold; }
+    .msg-system { color: #40916c; font-style: italic; }
+
+    #chat-input-row {
+      display: flex;
+      margin-top: 8px;
+      gap: 6px;
+    }
+
+    #restartBtn {
+      margin-top: 10px;
+      background: #52b788;
+      color: #fff;
+      width: 100%;
+    }
+
+    #exitBtn {
+      margin-top: 10px;
+      background: #d00000;
+      color: #fff;
+      width: 100%;
+    }
+
+    #winner-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.1);
+      background: rgba(255,255,255,0.95);
+      padding: 25px 45px;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      font-size: 28px;
+      color: #1b4332;
+      font-weight: bold;
+      display: none;
+      text-align: center;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🌿 Бум! Рыбка!</h1>
+
+  <div id="top-panel">
+    Ник: <input id="nickInput" placeholder="Мой ник">
+    Комната: <input id="roomInput" placeholder="room123">
+    <br>
+    <button id="createRoomBtn">Создать</button>
+    <button id="joinRoomBtn">Войти</button>
+    <button id="exitBtn" style="display:none;">Выйти</button>
+    <div id="status">Введи ник и комнату.</div>
+  </div>
+
+  <div id="game">
+    <div class="boards">
+      <div class="board-wrapper">
+        <div class="board-title">Твоё поле</div>
+        <div id="myBoard" class="board"></div>
+      </div>
+
+      <div class="board-wrapper">
+        <div class="board-title">Поле противника</div>
+        <div id="enemyBoard" class="board"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="winner-banner"></div>
+
+  <div id="chat">
+    <div id="chat-log"></div>
+    <div id="chat-input-row">
+      <input id="chatInput" placeholder="Сообщение...">
+      <button id="sendChatBtn">Отправить</button>
+    </div>
+    <button id="restartBtn" style="display:none;">Начать заново</button>
+  </div>
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+<script>
+/* ============================
+        FIREBASE
+=============================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDvUVT46E2t0gKxdBdInXEriBjhZmhBCG8",
+  authDomain: "booooooom-2a58a.firebaseapp.com",
+  databaseURL: "https://booooooom-2a58a-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "booooooom-2a58a",
+  storageBucket: "booooooom-2a58a.appspot.com",
+  messagingSenderId: "230783528096",
+  appId: "1:230783528096:web:5e43fa74549f699f8b6dc5",
+  measurementId: "G-G4191PB4TJ"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ============================
+        CONSTANTS
+=============================== */
+const SIZE = 5;
+const FISH_COUNT = 5;
+
+const FISH = "https://i.postimg.cc/KjbMP4xG/IMG-20260128-174245.jpg";
+const BOOM = "https://i.postimg.cc/t4n4gpGL/Bez-nazvania160-20260128173816.png";
+
+/* ============================
+        GAME STATE
+=============================== */
+let roomId = null;
+let playerId = null;
+let nick = "";
+
+let myFish = [];
+let enemyFish = [];
+
+let myHits = 0;
+let enemyHits = 0;
+
+let phase = "idle";
+let isMyTurn = false;
+
+/* ============================
+        ELEMENTS
+=============================== */
+const myBoardEl = document.getElementById("myBoard");
+const enemyBoardEl = document.getElementById("enemyBoard");
+const statusEl = document.getElementById("status");
+const chatLogEl = document.getElementById("chat-log");
+const restartBtn = document.getElementById("restartBtn");
+const exitBtn = document.getElementById("exitBtn");
+const winnerBanner = document.getElementById("winner-banner");
+
+/* ============================
+        HELPERS
+=============================== */
+function setStatus(t) {
+  statusEl.innerHTML = t;
+}
+
+function showWinnerBanner(text) {
+  winnerBanner.textContent = text;
+  winnerBanner.style.display = "block";
+}
+
+function addChatMessage(msg) {
+  const div = document.createElement("div");
+
+  if (msg.from === "system") {
+    div.className = "msg-system";
+    div.textContent = `[Система] ${msg.text}`;
+  } else if (msg.from === playerId) {
+    div.className = "msg-me";
+    div.textContent = `[${msg.nick}] ${msg.text}`;
+  } else {
+    div.className = "msg-enemy";
+    div.textContent = `[${msg.nick}] ${msg.text}`;
+  }
+
+  chatLogEl.appendChild(div);
+  chatLogEl.scrollTop = chatLogEl.scrollHeight;
+}
+
+/* ============================
+        BOARD CREATION
+=============================== */
+function createBoards() {
+  myBoardEl.innerHTML = "";
+  enemyBoardEl.innerHTML = "";
+
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    const c1 = document.createElement("div");
+    c1.className = "cell";
+    c1.dataset.i = i;
+    c1.onclick = placeFish;
+    myBoardEl.appendChild(c1);
+
+    const c2 = document.createElement("div");
+    c2.className = "cell disabled";
+    c2.dataset.i = i;
+    c2.onclick = shootEnemy;
+    enemyBoardEl.appendChild(c2);
+  }
+}
+/* ============================
+        PLACE FISH
+=============================== */
+function placeFish(e) {
+  if (phase !== "placing") return;
+
+  const i = +e.target.dataset.i;
+  const cell = e.target;
+
+  if (myFish.includes(i)) {
+    myFish = myFish.filter(x => x !== i);
+    cell.innerHTML = "";
+  } else {
+    if (myFish.length >= FISH_COUNT) return;
+    myFish.push(i);
+    cell.innerHTML = `<img src="${FISH}">`;
+  }
+
+  db.ref(`rooms/${roomId}/players/${playerId}/fish`).set(myFish);
+}
+
+/* ============================
+        SHOOT
+=============================== */
+function shootEnemy(e) {
+  if (!isMyTurn || phase !== "battle") return;
+
+  const i = +e.target.dataset.i;
+  const cell = e.target;
+
+  if (cell.dataset.shot) return;
+  cell.dataset.shot = "1";
+
+  db.ref(`rooms/${roomId}/shots`).push({
+    from: playerId,
+    index: i,
+    ts: Date.now()
+  });
+
+  isMyTurn = false;
+  updateTurnStatus();
+}
+
+/* ============================
+        TURN STATUS
+=============================== */
+function updateTurnStatus() {
+  if (isMyTurn) {
+    setStatus(`Твой ход, ${nick}.`);
+    [...enemyBoardEl.children].forEach(c => c.classList.remove("disabled"));
+  } else {
+    setStatus("Ход противника...");
+    [...enemyBoardEl.children].forEach(c => c.classList.add("disabled"));
+  }
+}
+
+/* ============================
+        HANDLE SHOT
+=============================== */
+function handleShot(shot) {
+  const enemyId = playerId === "p1" ? "p2" : "p1";
+
+  if (shot.from === playerId) {
+    // Я стреляю
+    const hit = enemyFish.includes(shot.index);
+    const cell = enemyBoardEl.children[shot.index];
+
+    if (hit) {
+      cell.innerHTML = `<img src="${BOOM}" class="boom">`;
+      myHits++;
+
+      if (myHits === FISH_COUNT) {
+        db.ref(`rooms/${roomId}/state`).update({
+          winner: playerId,
+          reason: "boom"
+        });
+        return;
+      }
+    } else {
+      cell.textContent = "•";
+    }
+
+    db.ref(`rooms/${roomId}/state/turn`).set(enemyId);
+    checkSafeVictory(playerId);
+
+  } else {
+    // Враг стреляет по мне
+    const hit = myFish.includes(shot.index);
+    const cell = myBoardEl.children[shot.index];
+
+    if (hit) {
+      cell.innerHTML = `<img src="${BOOM}" class="boom">`;
+      enemyHits++;
+
+      if (enemyHits === FISH_COUNT) {
+        db.ref(`rooms/${roomId}/state`).update({
+          winner: enemyId,
+          reason: "boom"
+        });
+        return;
+      }
+    } else {
+      cell.textContent = "•";
+    }
+
+    db.ref(`rooms/${roomId}/state/turn`).set(playerId);
+  }
+}
+
+/* ============================
+   SAFE VICTORY + DRAW LOGIC
+=============================== */
+function checkSafeVictory(who) {
+  if (phase !== "battle") return;
+
+  const enemyId = who === "p1" ? "p2" : "p1";
+
+  let safeCells = 0;
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (!enemyFish.includes(i)) safeCells++;
+  }
+
+  const openedSafe = [...enemyBoardEl.children]
+    .filter((c, i) => c.dataset.shot && !enemyFish.includes(i)).length;
+
+  if (openedSafe !== safeCells) return;
+
+  const safeRef = db.ref(`rooms/${roomId}/state/safe`);
+
+  safeRef.once("value").then(snap => {
+    const safe = snap.val() || { p1: false, p2: false };
+    safe[who] = true;
+
+    safeRef.set(safe).then(() => {
+      db.ref(`rooms/${roomId}/state/winner`).once("value").then(wSnap => {
+        if (wSnap.exists()) return;
+
+        if (safe.p1 && safe.p2) {
+          db.ref(`rooms/${roomId}/state`).update({
+            winner: "draw",
+            reason: "draw"
+          });
+        } else {
+          db.ref(`rooms/${roomId}/state`).update({
+            winner: who,
+            reason: "safe"
+          });
+        }
+      });
+    });
+  });
+}
+  /* ============================
+        LISTEN ROOM
+=============================== */
+function listenRoom() {
+  db.ref(`rooms/${roomId}/players`).on("value", snap => {
+    const p = snap.val() || {};
+    const me = p[playerId] || {};
+    const enemyId = playerId === "p1" ? "p2" : "p1";
+    const enemy = p[enemyId] || {};
+
+    myFish = me.fish || [];
+    enemyFish = enemy.fish || [];
+
+    if (myFish.length === FISH_COUNT && enemyFish.length === FISH_COUNT) {
+      if (phase !== "battle") {
+        phase = "battle";
+        setStatus("Бой начался!");
+      }
+    }
+  });
+
+  db.ref(`rooms/${roomId}/state/turn`).on("value", snap => {
+    if (!snap.exists()) return;
+    isMyTurn = snap.val() === playerId;
+    if (phase === "battle") updateTurnStatus();
+  });
+
+  db.ref(`rooms/${roomId}/shots`).on("child_added", snap => {
+    handleShot(snap.val());
+  });
+
+  db.ref(`rooms/${roomId}/state`).on("value", snap => {
+    const state = snap.val() || {};
+    if (!state.winner) return;
+
+    phase = "ended";
+
+    const winner = state.winner;
+    const reason = state.reason;
+
+    if (winner === "draw") {
+      showWinnerBanner(`🐟 Безопасных клеток не осталось\n🤝 Ничья`);
+      setStatus("Ничья.");
+      restartBtn.style.display = "block";
+      return;
+    }
+
+    db.ref(`rooms/${roomId}/players/${winner}/nick`).once("value").then(nickSnap => {
+      const winnerNick = nickSnap.val() || "Игрок";
+
+      if (reason === "safe") {
+        showWinnerBanner(`🐟 Безопасных клеток не осталось\n🎉 Победил: ${winnerNick} 🎉`);
+        setStatus(`Победил по безопасным клеткам: ${winnerNick}`);
+      } else {
+        showWinnerBanner(`🎉 Победил: ${winnerNick} 🎉`);
+        setStatus(`Победил: ${winnerNick}`);
+      }
+
+      restartBtn.style.display = "block";
+    });
+  });
+
+  db.ref(`rooms/${roomId}/chat`).on("child_added", snap => {
+    addChatMessage(snap.val());
+  });
+}
+
+/* ============================
+        CHAT
+=============================== */
+function sendChat() {
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  db.ref(`rooms/${roomId}/chat`).push({
+    from: playerId,
+    nick,
+    text,
+    ts: Date.now()
+  });
+
+  input.value = "";
+}
+
+function sendSystemMessage(text) {
+  db.ref(`rooms/${roomId}/chat`).push({
+    from: "system",
+    text,
+    ts: Date.now()
+  });
+}
+
+/* ============================
+        JOIN ROOM
+=============================== */
+function joinRoom(create) {
+  // отключаем старые слушатели, чтобы не было дублей
+  if (roomId) db.ref(`rooms/${roomId}`).off();
+
+  nick = document.getElementById("nickInput").value.trim() || "Игрок";
+  roomId = document.getElementById("roomInput").value.trim();
+
+  if (!roomId) {
+    setStatus("Введите комнату.");
+    return;
+  }
+
+  const ref = db.ref(`rooms/${roomId}`);
+
+  ref.once("value").then(snap => {
+    const data = snap.val();
+
+    // ❌ Комната не существует и мы НЕ создаём
+    if (!data && !create) {
+      setStatus("Комната не существует.");
+      return; // поля НЕ показываем
+    }
+
+    // ✔ Теперь можно показывать поля
+    createBoards();
+    document.getElementById("game").style.display = "flex";
+    exitBtn.style.display = "inline-block";
+
+    if (!data) {
+      // создаём новую комнату
+      playerId = "p1";
+      ref.set({
+        players: { p1: { nick, fish: [] } },
+        state: { turn: "p1", safe: { p1: false, p2: false } }
+      });
+      setStatus(`Ты — ${nick} (Игрок 1). Расставь рыбок.`);
+    } else {
+      const p = data.players || {};
+
+      if (!p.p1) {
+        playerId = "p1";
+        ref.child("players/p1").set({ nick, fish: [] });
+        setStatus(`Ты — ${nick} (Игрок 1). Расставь рыбок.`);
+      } else if (!p.p2) {
+        playerId = "p2";
+        ref.child("players/p2").set({ nick, fish: [] });
+        setStatus(`Ты — ${nick} (Игрок 2). Расставь рыбок.`);
+      } else {
+        setStatus("Комната занята.");
+        return;
+      }
+    }
+
+    phase = "placing";
+    listenRoom();
+    sendSystemMessage(`${nick} вошёл в комнату.`);
+  });
+}
+
+/* ============================
+        EXIT ROOM
+=============================== */
+function exitRoom() {
+  if (!roomId || !playerId) return;
+
+  // отключаем слушатели
+  db.ref(`rooms/${roomId}`).off();
+
+  const roomPath = `rooms/${roomId}`;
+  const myRef = db.ref(`${roomPath}/players/${playerId}`);
+
+  myRef.remove().then(() => {
+    db.ref(`${roomPath}/players`).once("value").then(snap => {
+      const players = snap.val();
+      if (!players || Object.keys(players).length === 0) {
+        db.ref(roomPath).remove();
+      }
+    });
+  });
+
+  roomId = null;
+  playerId = null;
+  phase = "idle";
+
+  document.getElementById("game").style.display = "none";
+  exitBtn.style.display = "none";
+  restartBtn.style.display = "none";
+  winnerBanner.style.display = "none";
+  chatLogEl.innerHTML = "";
+
+  setStatus("Вы вышли из комнаты.");
+}
+
+/* ============================
+        RESTART GAME
+=============================== */
+function restartGame() {
+  if (!roomId) return;
+
+  db.ref(`rooms/${roomId}/shots`).remove();
+  db.ref(`rooms/${roomId}/state`).set({
+    turn: "p1",
+    winner: null,
+    reason: null,
+    safe: { p1: false, p2: false }
+  });
+
+  db.ref(`rooms/${roomId}/players/${playerId}/fish`).set([]);
+
+  myFish = [];
+  enemyFish = [];
+  myHits = 0;
+  enemyHits = 0;
+
+  phase = "placing";
+  isMyTurn = false;
+
+  createBoards();
+  setStatus("Игра перезапущена. Расставьте рыбок.");
+  restartBtn.style.display = "none";
+  winnerBanner.style.display = "none";
+}
+
+/* ============================
+        BUTTONS
+=============================== */
+document.getElementById("createRoomBtn").onclick = () => joinRoom(true);
+document.getElementById("joinRoomBtn").onclick = () => joinRoom(false);
+document.getElementById("sendChatBtn").onclick = sendChat;
+document.getElementById("chatInput").onkeydown = e => { if (e.key === "Enter") sendChat(); };
+restartBtn.onclick = restartGame;
+exitBtn.onclick = exitRoom;
+
+</script>
+</body>
+</html>
